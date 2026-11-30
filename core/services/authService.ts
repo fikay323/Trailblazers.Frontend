@@ -9,6 +9,7 @@ export interface UserDto {
 	disabledReason?: string | null;
 	phoneNumber?: string | null;
 	profilePictureUrl?: string | null;
+	isPhoneAccount?: boolean;
 }
 
 export interface AuthResponseDto {
@@ -18,23 +19,29 @@ export interface AuthResponseDto {
 }
 
 export interface LoginPayload {
-	email: string;
+	email?: string;
+	identifier?: string;
 	password: string;
 }
 
 export interface RegisterPayload {
 	fullName: string;
-	email: string;
+	email?: string;
 	password: string;
 	phoneNumber?: string;
 }
 
 export async function login(payload: LoginPayload): Promise<AuthResponseDto> {
+	const bodyPayload = {
+		identifier: payload.identifier || payload.email,
+		email: payload.email || payload.identifier,
+		password: payload.password
+	};
 	const res = await fetch(`${getApiUrl()}/api/auth/login`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		credentials: 'include',
-		body: JSON.stringify(payload)
+		body: JSON.stringify(bodyPayload)
 	});
 
 	if (!res.ok) {
@@ -133,6 +140,11 @@ export function parseJwtUser(token: string): UserDto | null {
 			payload.is_active === true ||
 			payload.is_active === 'true' ||
 			payload.isActive === true;
+		const phoneNumber = payload.phone_number || null;
+		const isPhoneAccount =
+			payload.is_phone_account === 'true' ||
+			payload.is_phone_account === true ||
+			(typeof email === 'string' && email.endsWith('@student.trailblazer-academy.com'));
 
 		return {
 			id,
@@ -140,7 +152,9 @@ export function parseJwtUser(token: string): UserDto | null {
 			fullName,
 			role,
 			isActive,
-			disabledReason: null
+			disabledReason: null,
+			phoneNumber,
+			isPhoneAccount
 		};
 	} catch {
 		return null;

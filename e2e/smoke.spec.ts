@@ -25,7 +25,7 @@ test.describe('Platform Baseline Smoke Tests', () => {
 
   test('Sign In page renders cleanly without demo buttons', async ({ page }) => {
     await page.goto('/auth/login', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('input[type="email"]')).toBeVisible();
+    await expect(page.locator('input#login-identifier')).toBeVisible();
     await expect(page.locator('input[type="password"]')).toBeVisible();
     await expect(page.locator('button[type="submit"]')).toBeVisible();
 

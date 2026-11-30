@@ -61,8 +61,14 @@ export function RegistrationTable({ items, onSelect, onDelete }: RegistrationTab
 								</TableCell>
 								<TableCell className="text-slate-300">
 									<div className="flex items-center gap-1.5">
-										<Mail className="h-3.5 w-3.5 text-slate-500" />
-										{item.email}
+										{item.email.endsWith('@student.trailblazer-academy.com') ? (
+											<span className="text-xs text-slate-400 italic">None (Phone Only)</span>
+										) : (
+											<>
+												<Mail className="h-3.5 w-3.5 text-slate-500" />
+												<span>{item.email}</span>
+											</>
+										)}
 									</div>
 								</TableCell>
 								<TableCell className="text-slate-300">

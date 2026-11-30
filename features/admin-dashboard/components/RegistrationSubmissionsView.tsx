@@ -97,8 +97,9 @@ export function RegistrationSubmissionsView({ apiKey }: RegistrationSubmissionsV
 			};
 			setSelectedItem(updated);
 			fetchRegistrations();
-		} catch (err: any) {
-			setCreateAccountError(err.message || 'Failed to create student account.');
+		} catch (err: unknown) {
+			const message = err instanceof Error ? err.message : 'Failed to create student account.';
+			setCreateAccountError(message);
 		} finally {
 			setIsCreatingAccount(false);
 		}
@@ -282,10 +283,19 @@ export function RegistrationSubmissionsView({ apiKey }: RegistrationSubmissionsV
 									{selectedItem.name}
 								</DialogTitle>
 								<DialogDescription className="text-slate-400 text-sm flex items-center gap-1.5 mt-1">
-									<Mail className="h-4 w-4 text-slate-500" />
-									<a href={`mailto:${selectedItem.email}`} className="text-primary hover:underline">
-										{selectedItem.email}
-									</a>
+									{selectedItem.email.endsWith('@student.trailblazer-academy.com') ? (
+										<>
+											<Phone className="h-4 w-4 text-orange-400" />
+											<span>{getMetadataProperty(selectedItem.metadata, 'PhoneNumber') || 'Phone Account'} (No Email)</span>
+										</>
+									) : (
+										<>
+											<Mail className="h-4 w-4 text-slate-500" />
+											<a href={`mailto:${selectedItem.email}`} className="text-primary hover:underline">
+												{selectedItem.email}
+											</a>
+										</>
+									)}
 								</DialogDescription>
 							</DialogHeader>
 

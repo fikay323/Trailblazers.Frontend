@@ -5,6 +5,7 @@ export interface AdminStudentListItem {
 	fullName: string;
 	email: string;
 	phoneNumber?: string | null;
+	isPhoneAccount?: boolean;
 	isActive: boolean;
 	status?: 'Active' | 'Pending Activation' | 'Suspended';
 	isActivated?: boolean;

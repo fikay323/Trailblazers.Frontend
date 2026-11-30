@@ -42,7 +42,8 @@ import {
 	TrendingUp,
 	User,
 	Megaphone,
-	Bell
+	Bell,
+	Phone
 } from 'lucide-react';
 import {
 	clockInToAttendance,
@@ -304,8 +305,15 @@ export default function StudentDashboardPage() {
 							<h1 className="text-lg sm:text-2xl font-bold text-white truncate">
 								Welcome, {user?.fullName || 'Student'}
 							</h1>
-							<p className="text-xs text-slate-400 font-mono truncate">
-								{user?.email}
+							<p className="text-xs text-slate-400 font-mono truncate flex items-center gap-1.5">
+								{user?.isPhoneAccount || user?.email?.endsWith('@student.trailblazer-academy.com') ? (
+									<>
+										<Phone className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+										<span>{user.phoneNumber || user.email.replace('@student.trailblazer-academy.com', '')}</span>
+									</>
+								) : (
+									<span>{user?.email}</span>
+								)}
 							</p>
 
 							{/* Photo action buttons */}

@@ -626,8 +626,15 @@ export function StudentManagementView({ apiKey }: StudentManagementViewProps) {
 													</div>
 													<div className="min-w-0">
 														<div className="font-semibold text-white truncate">{s.fullName}</div>
-														<div className="text-xs text-slate-400 font-mono truncate">{s.email}</div>
-														{s.phoneNumber && (
+														{s.isPhoneAccount || s.email.endsWith('@student.trailblazer-academy.com') ? (
+															<div className="text-xs text-orange-400 font-mono truncate flex items-center gap-1">
+																<Phone className="h-3 w-3 shrink-0" />
+																<span>{s.phoneNumber || s.email.replace('@student.trailblazer-academy.com', '')} (Phone)</span>
+															</div>
+														) : (
+															<div className="text-xs text-slate-400 font-mono truncate">{s.email}</div>
+														)}
+														{s.phoneNumber && !s.isPhoneAccount && !s.email.endsWith('@student.trailblazer-academy.com') && (
 															<div className="text-[11px] text-slate-500 truncate">{s.phoneNumber}</div>
 														)}
 													</div>

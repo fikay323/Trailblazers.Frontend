@@ -76,7 +76,7 @@ export default function RegisterPage() {
 			// Map frontend fields to match backend API validation with all captured details
 			const registrationPayload = {
 				name: formData.fullName.trim(),
-				email: formData.email.trim() || `${formData.fullName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'student'}@trailblazer-academy.com`,
+				email: formData.email.trim() || undefined,
 				phoneNumber: formData.phone.trim(),
 				targetExam: formData.programmes.length > 0
 					? formData.programmes.map(p => p.toUpperCase()).join(', ')
@@ -101,8 +101,9 @@ export default function RegisterPage() {
 			await submitRegistration(registrationPayload);
 
 			setSucceeded(true);
-		} catch (err: any) {
-			setSubmitError(err.message || 'Submission failed. Please try again.');
+		} catch (err: unknown) {
+			const message = err instanceof Error ? err.message : 'Submission failed. Please try again.';
+			setSubmitError(message);
 		} finally {
 			setSubmitting(false);
 		}

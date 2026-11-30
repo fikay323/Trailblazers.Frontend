@@ -10,7 +10,7 @@ export interface ContactSubmissionPayload {
 
 export interface RegisterSubmissionPayload {
 	name: string;
-	email: string;
+	email?: string;
 	phoneNumber: string;
 	targetExam: string;
 	guardianName?: string;

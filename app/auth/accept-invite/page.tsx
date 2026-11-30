@@ -267,14 +267,14 @@ function AcceptInviteContent() {
 					)}
 
 					<form onSubmit={handleSubmit} className="space-y-4">
-						{/* Email (Read-only for verification) */}
+						{/* Email / Identifier (Read-only for verification) */}
 						<div className="space-y-1.5">
 							<label className="text-xs font-semibold text-slate-300">
-								Email Address
+								{inviteInfo.email.endsWith('@student.trailblazer-academy.com') ? 'Account Identifier' : 'Email Address'}
 							</label>
 							<Input
-								type="email"
-								value={inviteInfo.email}
+								type="text"
+								value={inviteInfo.email.endsWith('@student.trailblazer-academy.com') ? `${inviteInfo.email.replace('@student.trailblazer-academy.com', '')} (Phone Account)` : inviteInfo.email}
 								disabled
 								className="border-slate-800 bg-slate-950/60 text-slate-400 cursor-not-allowed text-xs font-mono"
 							/>

@@ -138,7 +138,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			fullName: (authRecord.fullName as string) || '',
 			role: (authRecord.role as string) || 'Student',
 			isActive: (authRecord.isActive as boolean) ?? true,
-			profilePictureUrl: (authRecord.profilePictureUrl as string | null) ?? null
+			profilePictureUrl: (authRecord.profilePictureUrl as string | null) ?? null,
+			phoneNumber: (authRecord.phoneNumber as string | null) ?? null,
+			isPhoneAccount: (authRecord.isPhoneAccount as boolean) ?? false
 		};
 		setToken(auth.token);
 		setUser(userObj);

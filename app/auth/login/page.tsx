@@ -15,7 +15,7 @@ export default function LoginPage() {
 	const router = useRouter();
 	const { login } = useAuth();
 
-	const [email, setEmail] = useState('');
+	const [identifier, setIdentifier] = useState('');
 	const [password, setPassword] = useState('');
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export default function LoginPage() {
 		setIsLoading(true);
 
 		try {
-			const user = await login({ email: email.trim(), password });
+			const user = await login({ identifier: identifier.trim(), password });
 
 			// Domain-level Role Guardrails
 			if (isStaffSubdomain) {
@@ -50,8 +50,9 @@ export default function LoginPage() {
 				// On Student or Marketing domain, redirect directly to the designated subdomain portal
 				window.location.href = getPortalUrl(user.role);
 			}
-		} catch (err: any) {
-			setError(err.message || 'Invalid email or password.');
+		} catch (err: unknown) {
+			const message = err instanceof Error ? err.message : 'Invalid email, phone number, or password.';
+			setError(message);
 		} finally {
 			setIsLoading(false);
 		}
@@ -76,7 +77,7 @@ export default function LoginPage() {
 					<CardDescription className="text-slate-400">
 						{isStaffSubdomain
 							? 'Authorized access for academy tutors, instructors, and administrators.'
-							: 'Sign in to access your student dashboard and CBT mock exam testing grounds.'}
+							: 'Sign in with your email or phone number to access your student dashboard and CBT mock exam testing grounds.'}
 					</CardDescription>
 				</CardHeader>
 
@@ -90,18 +91,18 @@ export default function LoginPage() {
 
 					<form onSubmit={handleSubmit} className="space-y-4">
 						<div className="space-y-1.5">
-							<label htmlFor="login-email" className="text-xs font-semibold text-slate-300">
-								Email Address
+							<label htmlFor="login-identifier" className="text-xs font-semibold text-slate-300">
+								{isStaffSubdomain ? 'Email Address' : 'Email or Phone Number'}
 							</label>
 							<Input
-								id="login-email"
-								type="email"
-								placeholder={isStaffSubdomain ? 'staff@trailblazer.edu' : 'student@trailblazer.edu'}
-								value={email}
-								onChange={(e) => setEmail(e.target.value)}
+								id="login-identifier"
+								type={isStaffSubdomain ? 'email' : 'text'}
+								placeholder={isStaffSubdomain ? 'staff@trailblazer.edu' : 'student@trailblazer.edu or 08012345678'}
+								value={identifier}
+								onChange={(e) => setIdentifier(e.target.value)}
 								className="border-slate-800 bg-slate-950 text-white placeholder-slate-500"
 								required
-								autoComplete="email"
+								autoComplete="username"
 							/>
 						</div>
 
