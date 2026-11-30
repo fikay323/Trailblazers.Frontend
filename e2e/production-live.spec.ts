@@ -110,7 +110,7 @@ test.describe('Production Live Deployment Verification', () => {
 		await page.goto('https://learn.trailblazer-academy.com/auth/login', { waitUntil: 'domcontentloaded', timeout: 60000 });
 
 		// Fill in student login credentials
-		await page.fill('input[type="email"]', 'oluwafikayomi.digital+2@gmail.com');
+		await page.fill('input#login-identifier, input[type="email"]', 'oluwafikayomi.digital+2@gmail.com');
 		await page.fill('input[type="password"]', 'Boss@1234');
 
 		const submitBtn = page.locator('button[type="submit"]');

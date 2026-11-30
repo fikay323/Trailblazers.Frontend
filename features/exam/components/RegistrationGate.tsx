@@ -17,7 +17,8 @@ import {
 	ChevronRight,
 	LogIn,
 	UserPlus,
-	GraduationCap
+	GraduationCap,
+	Phone
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -256,7 +257,14 @@ export function RegistrationGate() {
 								Active Candidate
 							</span>
 						</div>
-						<div className="text-[11px] sm:text-xs text-slate-400 font-mono truncate">{user.email}</div>
+						{user.isPhoneAccount || user.email.endsWith('@student.trailblazer-academy.com') ? (
+							<div className="text-[11px] sm:text-xs text-orange-400 font-mono truncate flex items-center gap-1">
+								<Phone className="h-3 w-3 shrink-0" />
+								<span>{user.phoneNumber || user.email.replace('@student.trailblazer-academy.com', '')}</span>
+							</div>
+						) : (
+							<div className="text-[11px] sm:text-xs text-slate-400 font-mono truncate">{user.email}</div>
+						)}
 					</div>
 				</div>
 

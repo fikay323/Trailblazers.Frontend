@@ -1,41 +1,136 @@
 import { test, expect } from '@playwright/test';
+import * as path from 'path';
 
 test.describe('Phone Number Authentication & Dual Identifier Tests', () => {
-	test('Login page displays dual identifier input (Email or Phone Number)', async ({ page }) => {
-		await page.goto('/auth/login', { waitUntil: 'domcontentloaded' });
-		
-		const identifierInput = page.locator('input#login-identifier');
-		await expect(identifierInput).toBeVisible();
-		await expect(identifierInput).toHaveAttribute('placeholder', /student@trailblazer\.edu or 08012345678/i);
-		
-		const label = page.locator('label[for="login-identifier"]');
-		await expect(label).toHaveText(/Email or Phone Number/i);
+	test.setTimeout(120000);
+	const artifactDir = 'C:\\Users\\HomePC\\.gemini\\antigravity\\brain\\6fbcb05c-18a8-4be4-8e82-9810d76d57a1';
+	const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'https://trailblazers-backend.onrender.com';
+	const studentPortalUrl = 'https://learn.trailblazer-academy.com';
+
+	test('1. Backend API dual authentication: phone registration and phone login', async ({ request }) => {
+		const testPhone = `080${Math.floor(10000000 + Math.random() * 90000000)}`;
+		const testPassword = 'Password@123';
+		const testName = 'Test Student PhoneAuth';
+
+		// Register student using phone only (no email)
+		const registerRes = await request.post(`${backendUrl}/api/auth/register`, {
+			data: {
+				fullName: testName,
+				phoneNumber: testPhone,
+				password: testPassword
+			}
+		});
+
+		expect(registerRes.ok()).toBeTruthy();
+		const regData = await registerRes.json();
+		expect(regData.token).toBeTruthy();
+		expect(regData.user.isPhoneAccount).toBeTruthy();
+		expect(regData.user.phoneNumber).toBe(testPhone);
+		expect(regData.user.email).toContain('@student.trailblazer-academy.com');
+
+		// Login using the raw phone number in identifier field
+		const loginRes = await request.post(`${backendUrl}/api/auth/login`, {
+			data: {
+				identifier: testPhone,
+				password: testPassword
+			}
+		});
+
+		expect(loginRes.ok()).toBeTruthy();
+		const loginData = await loginRes.json();
+		expect(loginData.token).toBeTruthy();
+		expect(loginData.user.isPhoneAccount).toBeTruthy();
+		expect(loginData.user.phoneNumber).toBe(testPhone);
+
+		// Also test login with +234 international format for the same account
+		const intlPhone = `+234${testPhone.substring(1)}`;
+		const loginIntlRes = await request.post(`${backendUrl}/api/auth/login`, {
+			data: {
+				identifier: intlPhone,
+				password: testPassword
+			}
+		});
+
+		expect(loginIntlRes.ok()).toBeTruthy();
+		const loginIntlData = await loginIntlRes.json();
+		expect(loginIntlData.token).toBeTruthy();
+		expect(loginIntlData.user.phoneNumber).toBe(testPhone);
 	});
 
-	test('Student registration form marks email as optional when phone is provided', async ({ page }) => {
-		await page.goto('/register', { waitUntil: 'domcontentloaded' });
+	test('2. Live Student Portal UI: login with existing email credentials', async ({ page }) => {
+		await page.goto(`${studentPortalUrl}/auth/login`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+
+		const identifierInput = page.locator('input#login-identifier');
+		await expect(identifierInput).toBeVisible({ timeout: 15000 });
+		await expect(identifierInput).toHaveAttribute('placeholder', /student@trailblazer\.edu or 08012345678/i);
+
+		const label = page.locator('label[for="login-identifier"]');
+		await expect(label).toHaveText(/Email or Phone Number/i);
+
+		await identifierInput.fill('oluwafikayomi.digital+2@gmail.com');
+		await page.fill('input#login-password', 'Boss@1234');
+		await page.click('button[type="submit"]');
+
+		// Wait for student dashboard to load
+		await page.waitForURL('**/student/dashboard', { timeout: 45000 });
+		await page.waitForSelector('h1', { timeout: 15000 });
+		const welcomeHeading = page.locator('h1').first();
+		await expect(welcomeHeading).toContainText(/Welcome/i);
+
+		await page.screenshot({ path: path.join(artifactDir, 'live_student_login_verified.png') });
+	});
+
+	test('3. Live Student Registration Form: optional email validation', async ({ page }) => {
+		await page.goto('https://trailblazer-academy.com/register', { waitUntil: 'domcontentloaded', timeout: 60000 });
 
 		const phoneInput = page.locator('input#phone');
-		await expect(phoneInput).toBeVisible();
+		await expect(phoneInput).toBeVisible({ timeout: 15000 });
 		await expect(phoneInput).toHaveAttribute('required', '');
 
 		const emailInput = page.locator('input#email');
 		await expect(emailInput).toBeVisible();
-		// Email should not have required attribute
 		const isEmailRequired = await emailInput.getAttribute('required');
 		expect(isEmailRequired).toBeNull();
 	});
 
-	test('Student login with email still works seamlessly', async ({ page }) => {
-		await page.goto('/auth/login', { waitUntil: 'domcontentloaded' });
+	test('4. Live Student Portal UI: login with phone number and verify clean dashboard display', async ({ page, request }) => {
+		const testPhone = `070${Math.floor(10000000 + Math.random() * 90000000)}`;
+		const testPassword = 'Password@123';
+		const testName = 'Chinedu PhoneStudent';
 
-		await page.fill('input#login-identifier', 'oluwafikayomi.digital+2@gmail.com');
-		await page.fill('input#login-password', 'Boss@1234');
+		// Create student account with phone only via API
+		const registerRes = await request.post(`${backendUrl}/api/auth/register`, {
+			data: {
+				fullName: testName,
+				phoneNumber: testPhone,
+				password: testPassword
+			}
+		});
+		expect(registerRes.ok()).toBeTruthy();
+
+		// Now login via browser UI on live student portal
+		await page.goto(`${studentPortalUrl}/auth/login`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+
+		const identifierInput = page.locator('input#login-identifier');
+		await expect(identifierInput).toBeVisible({ timeout: 15000 });
+		await identifierInput.fill(testPhone);
+		await page.fill('input#login-password', testPassword);
 		await page.click('button[type="submit"]');
 
-		// Check for successful navigation or dashboard entry
-		await page.waitForTimeout(3000);
-		const currentUrl = page.url();
-		expect(currentUrl).toMatch(/(\/student\/dashboard|learn\.trailblazer)/);
+		// Wait for dashboard redirection
+		await page.waitForURL('**/student/dashboard', { timeout: 45000 });
+		await page.waitForSelector('h1', { timeout: 15000 });
+
+		// Verify student name
+		const welcomeHeading = page.locator('h1').first();
+		await expect(welcomeHeading).toContainText(testName);
+
+		// Verify phone number is displayed and synthetic email is NOT exposed
+		const profileHeader = page.locator('header, div.flex.items-center.gap-3\\.5').first();
+		await expect(page.locator('text=@student.trailblazer-academy.com')).not.toBeVisible();
+		await expect(page.locator(`text=${testPhone}`).locator('visible=true').first()).toBeVisible();
+
+		// Take screenshot of student dashboard with phone account
+		await page.screenshot({ path: path.join(artifactDir, 'live_phone_student_dashboard.png'), fullPage: false });
 	});
 });

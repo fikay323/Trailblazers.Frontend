@@ -20,7 +20,8 @@ import {
 	CalendarCheck,
 	Megaphone,
 	Newspaper,
-	Image as ImageIcon
+	Image as ImageIcon,
+	Phone
 } from 'lucide-react';
 import { useAuth } from '@/core/contexts/AuthContext';
 
@@ -315,7 +316,14 @@ export function AppHeader() {
 				)}
 				<div className="overflow-hidden">
 					<div className="text-sm font-bold text-white truncate">{user.fullName || user.email}</div>
-					<div className="text-xs text-slate-400 font-mono truncate">{user.email}</div>
+					{user.isPhoneAccount || user.email.endsWith('@student.trailblazer-academy.com') ? (
+						<div className="text-xs text-orange-400 font-mono truncate flex items-center gap-1">
+							<Phone className="w-3 h-3 shrink-0" />
+							<span>{user.phoneNumber || user.email.replace('@student.trailblazer-academy.com', '')}</span>
+						</div>
+					) : (
+						<div className="text-xs text-slate-400 font-mono truncate">{user.email}</div>
+					)}
 					<div className="flex items-center gap-2 mt-1">
 						<span
 							className={`text-[9px] uppercase font-extrabold px-1.5 py-0.2 rounded border ${
