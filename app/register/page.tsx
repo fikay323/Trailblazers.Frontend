@@ -60,6 +60,11 @@ export default function RegisterPage() {
 		e.preventDefault();
 		setSubmitError(null);
 
+		if (!formData.phone.trim() && !formData.email.trim()) {
+			setSubmitError("Please provide either a student phone number or an email address.");
+			return;
+		}
+
 		if (!formData.guardianName.trim()) {
 			setSubmitError("Parent/Guardian full name is required.");
 			return;
@@ -77,7 +82,7 @@ export default function RegisterPage() {
 			const registrationPayload = {
 				name: formData.fullName.trim(),
 				email: formData.email.trim() || undefined,
-				phoneNumber: formData.phone.trim(),
+				phoneNumber: formData.phone.trim() || undefined,
 				targetExam: formData.programmes.length > 0
 					? formData.programmes.map(p => p.toUpperCase()).join(', ')
 					: "General Program",
@@ -219,30 +224,34 @@ export default function RegisterPage() {
 									</RadioGroup>
 								</fieldset>
 
-								<div className="grid gap-6 md:grid-cols-2">
-									<div className="space-y-2">
-										<Label htmlFor="phone">4. Phone Number (Student/Parent)</Label>
-										<Input
-											id="phone"
-											name="phone"
-											type="tel"
-											required
-											placeholder="Enter phone number"
-											value={formData.phone}
-											onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-										/>
+								<div className="space-y-2">
+									<div className="grid gap-6 md:grid-cols-2">
+										<div className="space-y-2">
+											<Label htmlFor="phone">4. Student Phone Number</Label>
+											<Input
+												id="phone"
+												name="phone"
+												type="tel"
+												placeholder="e.g. 08012345678"
+												value={formData.phone}
+												onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+											/>
+										</div>
+										<div className="space-y-2">
+											<Label htmlFor="email">5. Student Email Address</Label>
+											<Input
+												id="email"
+												name="email"
+												type="email"
+												placeholder="example@email.com"
+												value={formData.email}
+												onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+											/>
+										</div>
 									</div>
-									<div className="space-y-2">
-										<Label htmlFor="email">5. Email Address (Optional)</Label>
-										<Input
-											id="email"
-											name="email"
-											type="email"
-											placeholder="example@email.com"
-											value={formData.email}
-											onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-										/>
-									</div>
+									<p className="text-xs text-muted-foreground">
+										Provide at least one: your personal phone number or email address for portal login. Each phone number can only be linked to one student account (shared parent numbers should go in the Parent/Guardian section below).
+									</p>
 								</div>
 
 								<div className="space-y-2">

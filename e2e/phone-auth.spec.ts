@@ -7,7 +7,7 @@ test.describe('Phone Number Authentication & Dual Identifier Tests', () => {
 	const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'https://trailblazers-backend.onrender.com';
 	const studentPortalUrl = 'https://learn.trailblazer-academy.com';
 
-	test('1. Backend API dual authentication: phone registration and phone login', async ({ request }) => {
+	test('1. Backend API dual authentication: phone registration, dual format login, and duplicate phone rejection', async ({ request }) => {
 		const testPhone = `080${Math.floor(10000000 + Math.random() * 90000000)}`;
 		const testPassword = 'Password@123';
 		const testName = 'Test Student PhoneAuth';
@@ -28,6 +28,54 @@ test.describe('Phone Number Authentication & Dual Identifier Tests', () => {
 		expect(regData.user.phoneNumber).toBe(testPhone);
 		expect(regData.user.email).toContain('@student.trailblazer-academy.com');
 
+		// Attempt duplicate registration with the SAME phone number (local format) -> must be rejected with 409 Conflict
+		const dupLocalRes = await request.post(`${backendUrl}/api/auth/register`, {
+			data: {
+				fullName: 'Duplicate Local Phone',
+				phoneNumber: testPhone,
+				password: testPassword
+			}
+		});
+		expect(dupLocalRes.status()).toBe(409);
+		const dupLocalBody = await dupLocalRes.json();
+		expect(dupLocalBody.error).toMatch(/phone number already exists/i);
+
+		// Attempt duplicate registration with a DIFFERENT email but the SAME phone number in +234 international format -> must be rejected with 409 Conflict
+		const intlPhone = `+234${testPhone.substring(1)}`;
+		const dupWithEmailRes = await request.post(`${backendUrl}/api/auth/register`, {
+			data: {
+				fullName: 'Duplicate Intl Phone With Email',
+				email: `dup.${Date.now()}@example.com`,
+				phoneNumber: intlPhone,
+				password: testPassword
+			}
+		});
+		expect(dupWithEmailRes.status()).toBe(409);
+		const dupWithEmailBody = await dupWithEmailRes.json();
+		expect(dupWithEmailBody.error).toMatch(/phone number already exists/i);
+
+		// Verify filtered unique index allows multiple email-only accounts with NULL phoneNumber
+		const nullPhoneEmail1 = `nullphone1.${Date.now()}@example.com`;
+		const nullPhoneEmail2 = `nullphone2.${Date.now()}@example.com`;
+		const nullRes1 = await request.post(`${backendUrl}/api/auth/register`, {
+			data: {
+				fullName: 'Email Only Student 1',
+				email: nullPhoneEmail1,
+				phoneNumber: '',
+				password: testPassword
+			}
+		});
+		expect(nullRes1.ok()).toBeTruthy();
+
+		const nullRes2 = await request.post(`${backendUrl}/api/auth/register`, {
+			data: {
+				fullName: 'Email Only Student 2',
+				email: nullPhoneEmail2,
+				password: testPassword
+			}
+		});
+		expect(nullRes2.ok()).toBeTruthy();
+
 		// Login using the raw phone number in identifier field
 		const loginRes = await request.post(`${backendUrl}/api/auth/login`, {
 			data: {
@@ -43,7 +91,6 @@ test.describe('Phone Number Authentication & Dual Identifier Tests', () => {
 		expect(loginData.user.phoneNumber).toBe(testPhone);
 
 		// Also test login with +234 international format for the same account
-		const intlPhone = `+234${testPhone.substring(1)}`;
 		const loginIntlRes = await request.post(`${backendUrl}/api/auth/login`, {
 			data: {
 				identifier: intlPhone,
@@ -80,17 +127,18 @@ test.describe('Phone Number Authentication & Dual Identifier Tests', () => {
 		await page.screenshot({ path: path.join(artifactDir, 'live_student_login_verified.png') });
 	});
 
-	test('3. Live Student Registration Form: optional email validation', async ({ page }) => {
+	test('3. Live Student Registration Form: unique student phone or email validation', async ({ page }) => {
 		await page.goto('https://trailblazer-academy.com/register', { waitUntil: 'domcontentloaded', timeout: 60000 });
 
 		const phoneInput = page.locator('input#phone');
 		await expect(phoneInput).toBeVisible({ timeout: 15000 });
-		await expect(phoneInput).toHaveAttribute('required', '');
+		expect(await phoneInput.getAttribute('required')).toBeNull();
 
 		const emailInput = page.locator('input#email');
 		await expect(emailInput).toBeVisible();
-		const isEmailRequired = await emailInput.getAttribute('required');
-		expect(isEmailRequired).toBeNull();
+		expect(await emailInput.getAttribute('required')).toBeNull();
+
+		await expect(page.getByText(/Each phone number can only be linked to one student account/i)).toBeVisible();
 	});
 
 	test('4. Live Student Portal UI: login with phone number and verify clean dashboard display', async ({ page, request }) => {
@@ -126,7 +174,6 @@ test.describe('Phone Number Authentication & Dual Identifier Tests', () => {
 		await expect(welcomeHeading).toContainText(testName);
 
 		// Verify phone number is displayed and synthetic email is NOT exposed
-		const profileHeader = page.locator('header, div.flex.items-center.gap-3\\.5').first();
 		await expect(page.locator('text=@student.trailblazer-academy.com')).not.toBeVisible();
 		await expect(page.locator(`text=${testPhone}`).locator('visible=true').first()).toBeVisible();
 
