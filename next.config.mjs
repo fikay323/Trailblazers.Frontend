@@ -12,6 +12,15 @@ const nextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: '/summer-coaching',
+        destination: '/exam-coaching',
+        permanent: true,
+      },
+    ];
+  },
 }
 
 export default nextConfig

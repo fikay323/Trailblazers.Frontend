@@ -10,7 +10,7 @@ import { getStudentLoginUrl, getStudentRegisterUrl } from '@/core/utils/subdomai
 const publicNavLinks = [
 	{ href: '/', label: 'Home' },
 	{ href: '/about', label: 'About Us' },
-	{ href: '/summer-coaching', label: 'Summer Lessons', badge: 'NEW' },
+	{ href: '/exam-coaching', label: 'Exam Coaching', badge: 'NEW' },
 	{ href: '/programs', label: 'Programs' },
 	{ href: '/gallery', label: 'Gallery' },
 	{ href: '/blog', label: 'Blog' },

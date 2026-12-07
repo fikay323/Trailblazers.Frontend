@@ -16,7 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         },
         // Primary landing pages — high priority (drive most conversions)
         {
-            url: `${baseUrl}/summer-coaching`,
+            url: `${baseUrl}/exam-coaching`,
             lastModified: new Date(),
             changeFrequency: 'weekly',
             priority: 0.9,

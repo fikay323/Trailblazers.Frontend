@@ -61,10 +61,10 @@ test.describe('Admin Media & Dynamic Picture Management Tests', () => {
 		const programsOgImage = page.locator('meta[property="og:image"]');
 		await expect(programsOgImage).toHaveCount(1);
 
-		// 4. Summer Coaching page
-		await page.goto('/summer-coaching', { waitUntil: 'domcontentloaded' });
-		const summerOgImage = page.locator('meta[property="og:image"]');
-		await expect(summerOgImage).toHaveCount(1);
+		// 4. Exam Coaching page
+		await page.goto('/exam-coaching', { waitUntil: 'domcontentloaded' });
+		const examCoachingOgImage = page.locator('meta[property="og:image"]');
+		await expect(examCoachingOgImage).toHaveCount(1);
 
 		// 5. Gallery page
 		await page.goto('/gallery', { waitUntil: 'domcontentloaded' });
