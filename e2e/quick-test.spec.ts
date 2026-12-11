@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Quick Test Mode, Flat CBT Grid, Segregated Admin Results & Q&A Review', () => {
+test.describe.serial('Quick Test Mode, Flat CBT Grid, Segregated Admin Results & Q&A Review', () => {
 	test.setTimeout(120000);
 	const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'https://trailblazers-backend.onrender.com';
 	const studentPortalUrl = 'https://learn.trailblazer-academy.com';
