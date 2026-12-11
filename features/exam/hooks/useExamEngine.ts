@@ -104,6 +104,8 @@ export function useExamEngine({ sessionId, initialQuestions, endTime }: UseExamE
 			localStorage.removeItem('exam_questions');
 			localStorage.removeItem('exam_answers');
 			localStorage.removeItem('exam_current_index');
+			localStorage.removeItem('exam_mode');
+			localStorage.removeItem('exam_duration_minutes');
 
 			router.push(`/exam/result/${sessionId}`);
 			return result;

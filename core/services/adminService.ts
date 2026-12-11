@@ -15,12 +15,19 @@ export interface AdminStudentListItem {
 	profilePictureUrl?: string | null;
 	totalTestsTaken: number;
 	averageScore: number;
+	fullMockTestsTaken?: number;
+	fullMockAverageScore?: number;
+	quickTestsTaken?: number;
+	quickTestAverageScore?: number;
 	createdAt: string;
 }
 
 export interface StudentHistoryAttempt {
 	sessionId: string;
 	targetYear: number;
+	examMode?: string;
+	durationMinutes?: number;
+	selectedSubjects?: string[];
 	totalScore: number;
 	totalQuestions: number;
 	percentage: number;
@@ -33,7 +40,40 @@ export interface StudentHistoryResult {
 	totalTestsTaken: number;
 	averagePercentage: number;
 	highestPercentage: number;
+	fullMockTestsTaken?: number;
+	fullMockAveragePercentage?: number;
+	fullMockHighestPercentage?: number;
+	quickTestsTaken?: number;
+	quickTestAveragePercentage?: number;
+	quickTestHighestPercentage?: number;
 	attempts: StudentHistoryAttempt[];
+}
+
+export interface AdminExamResultListItem {
+	sessionId: string;
+	studentName: string;
+	studentEmail: string;
+	studentPhoneNumber?: string | null;
+	isPhoneAccount: boolean;
+	examMode: string;
+	durationMinutes: number;
+	targetYear: number;
+	selectedSubjects: string[];
+	totalScore: number;
+	totalQuestions: number;
+	percentage: number;
+	completedAt: string;
+}
+
+export interface AdminExamResultsResponse {
+	totalCount: number;
+	page: number;
+	pageSize: number;
+	fullMockCount: number;
+	quickTestCount: number;
+	fullMockAveragePercentage: number;
+	quickTestAveragePercentage: number;
+	items: AdminExamResultListItem[];
 }
 
 export interface AdminQuestionItem {
@@ -123,6 +163,28 @@ export async function getStudentHistory(email: string, tokenOrApiKey: string): P
 	if (!res.ok) {
 		const err = await res.json().catch(() => ({}));
 		throw new Error(err.error || 'Failed to fetch student exam history.');
+	}
+
+	return res.json();
+}
+
+export async function getAdminExamResults(
+	params: { mode?: 'All' | 'FullMock' | 'QuickTest'; search?: string; page?: number; pageSize?: number },
+	tokenOrApiKey: string
+): Promise<AdminExamResultsResponse> {
+	const query = new URLSearchParams();
+	if (params.mode) query.set('mode', params.mode);
+	if (params.search && params.search.trim()) query.set('search', params.search.trim());
+	if (params.page) query.set('page', String(params.page));
+	if (params.pageSize) query.set('pageSize', String(params.pageSize));
+
+	const res = await fetch(`${getApiUrl()}/api/admin/students/exam-results?${query.toString()}`, {
+		headers: getAuthHeaders(tokenOrApiKey)
+	});
+
+	if (!res.ok) {
+		const err = await res.json().catch(() => ({}));
+		throw new Error(err.error || 'Failed to load exam results.');
 	}
 
 	return res.json();

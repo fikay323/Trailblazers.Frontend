@@ -728,6 +728,97 @@ function GuardianPortalContent() {
 								</div>
 							)}
 						</div>
+
+						{/* Separate Quick Tests Practice History Section */}
+						<div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
+							<div className="p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+								<div>
+									<h3 className="text-base font-bold text-white flex items-center gap-2">
+										<Clock className="w-4 h-4 text-cyan-400" />
+										<span>Quick Test Practice History</span>
+									</h3>
+									<p className="text-xs text-slate-400 mt-0.5">
+										Timed 15-minute and 30-minute randomized practice drills (tracked separately from 2-hour mock exams).
+									</p>
+								</div>
+								<div className="flex items-center gap-3 text-xs">
+									<span className="px-2.5 py-1 rounded-lg bg-cyan-950/60 border border-cyan-800/50 text-cyan-300 font-semibold">
+										{overview.totalQuickTestsTaken ?? 0} Quick Test(s)
+									</span>
+									{(overview.totalQuickTestsTaken ?? 0) > 0 && (
+										<span className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-semibold">
+											Avg: {overview.quickTestAverageScorePercentage ?? 0}%
+										</span>
+									)}
+								</div>
+							</div>
+
+							{!overview.quickTests || overview.quickTests.length === 0 ? (
+								<div className="p-10 text-center">
+									<Clock className="w-9 h-9 text-slate-600 mx-auto mb-2.5" />
+									<p className="text-sm font-semibold text-slate-300">No quick test drills completed yet.</p>
+									<p className="text-xs text-slate-500 mt-1">
+										Timed 15-minute and 30-minute practice sessions will appear here once completed.
+									</p>
+								</div>
+							) : (
+								<div className="overflow-x-auto">
+									<table className="w-full text-left border-collapse text-xs sm:text-sm">
+										<thead>
+											<tr className="border-b border-slate-800 bg-slate-950/40 text-slate-400">
+												<th className="py-3.5 px-4 font-semibold">Quick Test &amp; Subjects</th>
+												<th className="py-3.5 px-4 font-semibold">Date Completed</th>
+												<th className="py-3.5 px-4 font-semibold">Score</th>
+												<th className="py-3.5 px-4 font-semibold">Percentage</th>
+												<th className="py-3.5 px-4 font-semibold text-right">Status</th>
+											</tr>
+										</thead>
+										<tbody className="divide-y divide-slate-800/60">
+											{overview.quickTests.map((qt) => (
+												<tr key={qt.sessionId} className="hover:bg-slate-850/40 transition">
+													<td className="py-3.5 px-4">
+														<div className="font-bold text-white">
+															Quick Test ({qt.durationMinutes ?? 15} mins)
+														</div>
+														{qt.selectedSubjects && qt.selectedSubjects.length > 0 && (
+															<div className="text-[11px] text-cyan-300/80 mt-0.5">
+																{qt.selectedSubjects.join(', ')}
+															</div>
+														)}
+													</td>
+													<td className="py-3.5 px-4 text-slate-300">
+														{new Date(qt.completedAt).toLocaleString(undefined, {
+															year: 'numeric',
+															month: 'short',
+															day: 'numeric',
+															hour: '2-digit',
+															minute: '2-digit'
+														})}
+													</td>
+													<td className="py-3.5 px-4 text-slate-200">
+														<strong className="text-white">{qt.totalScore}</strong> / {qt.totalQuestions}
+													</td>
+													<td className="py-3.5 px-4 font-extrabold text-white">
+														{qt.percentage}%
+													</td>
+													<td className="py-3.5 px-4 text-right">
+														<span
+															className={`inline-block px-2.5 py-1 rounded-md text-xs font-bold ${
+																qt.passed
+																	? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+																	: 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+															}`}
+														>
+															{qt.passed ? 'PASSED' : 'NEEDS ATTENTION'}
+														</span>
+													</td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+								</div>
+							)}
+						</div>
 					</div>
 				)}
 

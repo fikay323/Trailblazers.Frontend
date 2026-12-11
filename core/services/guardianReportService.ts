@@ -3,6 +3,9 @@ const getApiUrl = () => process.env.NEXT_PUBLIC_API_URL || 'http://localhost:501
 export interface GuardianReportAttemptDto {
 	sessionId: string;
 	targetYear: number;
+	examMode?: string;
+	durationMinutes?: number;
+	selectedSubjects?: string[];
 	totalScore: number;
 	totalQuestions: number;
 	percentage: number;
@@ -25,6 +28,9 @@ export interface GuardianReportPreviewDto {
 	attendancePresentDays: number;
 	attendanceLateDays: number;
 	attempts: GuardianReportAttemptDto[];
+	quickTestsTaken?: number;
+	quickTestAveragePercentage?: number;
+	quickTestAttempts?: GuardianReportAttemptDto[];
 }
 
 export interface SendGuardianReportPayload {

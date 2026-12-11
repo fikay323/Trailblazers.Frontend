@@ -21,7 +21,9 @@ import {
 	Megaphone,
 	Newspaper,
 	Image as ImageIcon,
-	Phone
+	Phone,
+	ClipboardCheck,
+	Zap
 } from 'lucide-react';
 import { useAuth } from '@/core/contexts/AuthContext';
 
@@ -65,10 +67,16 @@ export function AppHeader() {
 			isActive: pathname === '/student/dashboard'
 		},
 		{
+			href: '/exam?mode=quick',
+			label: 'Quick Test',
+			icon: Zap,
+			isActive: pathname === '/exam' && searchParams.get('mode') === 'quick'
+		},
+		{
 			href: '/exam',
-			label: 'Take CBT Exam',
+			label: 'Mock Exam',
 			icon: GraduationCap,
-			isActive: pathname === '/exam' || pathname.startsWith('/exam/')
+			isActive: (pathname === '/exam' && searchParams.get('mode') !== 'quick') || pathname.startsWith('/exam/')
 		}
 	];
 
@@ -77,7 +85,13 @@ export function AppHeader() {
 			href: '/admin/submissions?tab=students',
 			label: 'Students',
 			icon: Users,
-			isActive: pathname.startsWith('/admin') && currentTab === 'students'
+			isActive: pathname === '/admin/submissions' && currentTab === 'students'
+		},
+		{
+			href: '/admin/submissions?tab=results',
+			label: 'Results',
+			icon: ClipboardCheck,
+			isActive: (pathname === '/admin/submissions' && currentTab === 'results') || pathname.startsWith('/admin/results')
 		},
 		...(user?.role === 'Admin' ? [{
 			href: '/admin/submissions?tab=staff',

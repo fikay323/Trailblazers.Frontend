@@ -3,12 +3,13 @@
 import * as React from 'react';
 import { Suspense, useState, useEffect } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import { Lock, RefreshCw, Users, BookOpen, UserPlus, Mail, ShieldCheck, CalendarCheck, Megaphone, Newspaper, Image as ImageIcon } from 'lucide-react';
+import { Lock, RefreshCw, Users, BookOpen, UserPlus, Mail, ShieldCheck, CalendarCheck, Megaphone, Newspaper, Image as ImageIcon, ClipboardCheck } from 'lucide-react';
 import { useAuth } from '@/core/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { StudentManagementView } from '@/features/admin-dashboard/components/StudentManagementView';
+import { ExamResultsManagementView } from '@/features/admin-dashboard/components/ExamResultsManagementView';
 import { QuestionBankView } from '@/features/admin-dashboard/components/QuestionBankView';
 import { ContactSubmissionsView } from '@/features/admin-dashboard/components/ContactSubmissionsView';
 import { RegistrationSubmissionsView } from '@/features/admin-dashboard/components/RegistrationSubmissionsView';
@@ -18,7 +19,7 @@ import { NoticeboardManagementView } from '@/features/admin-dashboard/components
 import { BlogManagementView } from '@/features/admin-dashboard/components/BlogManagementView';
 import { MediaManagementView } from '@/features/admin-dashboard/components/MediaManagementView';
 
-type AdminTab = 'students' | 'questions' | 'registration' | 'contact' | 'attendance' | 'staff' | 'noticeboard' | 'blog' | 'media';
+type AdminTab = 'students' | 'results' | 'questions' | 'registration' | 'contact' | 'attendance' | 'staff' | 'noticeboard' | 'blog' | 'media';
 
 function SubmissionsDashboardContent() {
 	const router = useRouter();
@@ -34,7 +35,7 @@ function SubmissionsDashboardContent() {
 	// Active tab derived from query parameter ?tab (defaults to 'students')
 	const tabParam = searchParams.get('tab') as AdminTab | null;
 	const activeTab: AdminTab =
-		tabParam && ['students', 'questions', 'registration', 'contact', 'attendance', 'staff', 'noticeboard', 'blog', 'media'].includes(tabParam)
+		tabParam && ['students', 'results', 'questions', 'registration', 'contact', 'attendance', 'staff', 'noticeboard', 'blog', 'media'].includes(tabParam)
 			? tabParam
 			: 'students';
 
@@ -144,6 +145,12 @@ function SubmissionsDashboardContent() {
 							icon: Users,
 							color: 'text-orange-400 bg-orange-500/10 border-orange-500/20'
 						},
+						results: {
+							title: 'Exam & Quick Test Results',
+							subtitle: 'Inspect Quick Tests separately from Full Mock Exams and review full Q&A with correct answers.',
+							icon: ClipboardCheck,
+							color: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20'
+						},
 						questions: {
 							title: 'Question Bank & Quizzes',
 							subtitle: 'Oversee question repository, configure subject question banks, and create custom exam questions.',
@@ -224,6 +231,7 @@ function SubmissionsDashboardContent() {
 				{/* Feature View Render */}
 				<div className="mt-6">
 					{activeTab === 'students' && <StudentManagementView apiKey={apiKey} />}
+					{activeTab === 'results' && <ExamResultsManagementView apiKey={apiKey} />}
 					{activeTab === 'questions' && <QuestionBankView apiKey={apiKey} />}
 					{activeTab === 'registration' && <RegistrationSubmissionsView apiKey={apiKey} />}
 					{activeTab === 'contact' && <ContactSubmissionsView apiKey={apiKey} />}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
 	getAllStudents,
 	toggleStudentStatus,
@@ -37,7 +38,8 @@ import {
 	Loader2,
 	Camera,
 	Copy,
-	Check
+	Check,
+	Zap
 } from 'lucide-react';
 import { DataPagination } from '@/components/ui/DataPagination';
 import {
@@ -145,6 +147,7 @@ export function StudentManagementView({ apiKey }: StudentManagementViewProps) {
 	const [historyStudent, setHistoryStudent] = useState<AdminStudentListItem | null>(null);
 	const [studentHistory, setStudentHistory] = useState<StudentHistoryResult | null>(null);
 	const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+	const [historyModeTab, setHistoryModeTab] = useState<'FullMock' | 'QuickTest' | 'All'>('FullMock');
 
 	// Guardian Report Modal State
 	const [guardianModalStudent, setGuardianModalStudent] = useState<AdminStudentListItem | null>(null);
@@ -961,57 +964,177 @@ export function StudentManagementView({ apiKey }: StudentManagementViewProps) {
 									<p className="text-xs text-slate-500 mt-1">This student has not submitted any exam sessions.</p>
 								</div>
 							) : (
-								<div className="space-y-4">
-									{/* Summary metrics for this student */}
-									<div className="grid grid-cols-3 gap-3">
-										<div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
-											<span className="text-[11px] uppercase tracking-wider text-slate-400 block">Tests Taken</span>
-											<span className="text-xl font-bold text-white">{studentHistory.totalTestsTaken}</span>
-										</div>
-										<div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
-											<span className="text-[11px] uppercase tracking-wider text-slate-400 block">Avg Score</span>
-											<span className="text-xl font-bold text-cyan-400">{studentHistory.averagePercentage}%</span>
-										</div>
-										<div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
-											<span className="text-[11px] uppercase tracking-wider text-slate-400 block">Highest Score</span>
-											<span className="text-xl font-bold text-emerald-400">{studentHistory.highestPercentage}%</span>
-										</div>
-									</div>
+								(() => {
+									const fullMockAttempts = studentHistory.attempts.filter(
+										(a) => (a.examMode || '').toLowerCase() !== 'quicktest'
+									);
+									const quickTestAttempts = studentHistory.attempts.filter(
+										(a) => (a.examMode || '').toLowerCase() === 'quicktest'
+									);
+									const displayedAttempts =
+										historyModeTab === 'FullMock'
+											? fullMockAttempts
+											: historyModeTab === 'QuickTest'
+												? quickTestAttempts
+												: studentHistory.attempts;
 
-									{/* List of attempts */}
-									<div className="space-y-2">
-										<h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
-											Completed Exam Sessions
-										</h4>
-										<div className="border border-slate-800 rounded-lg overflow-hidden divide-y divide-slate-800">
-											{studentHistory.attempts.map((att, idx) => (
-												<div key={att.sessionId} className="p-3 bg-slate-950/40 flex items-center justify-between text-xs">
-													<div>
-														<span className="font-semibold text-white block">
-															#{idx + 1}. {att.targetYear} JAMB UTME Simulation
-														</span>
-														<span className="text-slate-400 text-[11px]">
-															Completed on {new Date(att.completedAt).toLocaleString()}
-														</span>
-													</div>
-													<div className="text-right">
-														<span className="font-mono font-bold text-white block">
-															{att.totalScore} / {att.totalQuestions} ({att.percentage}%)
-														</span>
-														<span
-															className={`inline-block text-[10px] font-bold px-1.5 py-0.2 rounded ${att.percentage >= 50
-																? 'bg-emerald-950 text-emerald-300'
-																: 'bg-red-950 text-red-300'
-																}`}
-														>
-															{att.percentage >= 50 ? 'PASS' : 'FAIL'}
-														</span>
-													</div>
+									const displayTestsTaken =
+										historyModeTab === 'FullMock'
+											? (studentHistory.fullMockTestsTaken ?? fullMockAttempts.length)
+											: historyModeTab === 'QuickTest'
+												? (studentHistory.quickTestsTaken ?? quickTestAttempts.length)
+												: studentHistory.totalTestsTaken;
+									const displayAvg =
+										historyModeTab === 'FullMock'
+											? (studentHistory.fullMockAveragePercentage ?? 0)
+											: historyModeTab === 'QuickTest'
+												? (studentHistory.quickTestAveragePercentage ?? 0)
+												: studentHistory.averagePercentage;
+									const displayHigh =
+										historyModeTab === 'FullMock'
+											? (studentHistory.fullMockHighestPercentage ?? 0)
+											: historyModeTab === 'QuickTest'
+												? (studentHistory.quickTestHighestPercentage ?? 0)
+												: studentHistory.highestPercentage;
+
+									return (
+										<div className="space-y-4">
+											{/* Mode Segmented Sub-tabs */}
+											<div className="flex rounded-lg border border-slate-800 p-1 bg-slate-950/70">
+												<button
+													type="button"
+													onClick={() => setHistoryModeTab('FullMock')}
+													className={`flex-1 px-3 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer ${
+														historyModeTab === 'FullMock'
+															? 'bg-orange-600/20 text-orange-300 border border-orange-500/40'
+															: 'text-slate-400 hover:text-white'
+													}`}
+												>
+													Main Exams ({fullMockAttempts.length})
+												</button>
+												<button
+													type="button"
+													onClick={() => setHistoryModeTab('QuickTest')}
+													className={`flex-1 px-3 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer flex items-center justify-center gap-1 ${
+														historyModeTab === 'QuickTest'
+															? 'bg-cyan-600/20 text-cyan-300 border border-cyan-500/40'
+															: 'text-slate-400 hover:text-white'
+													}`}
+												>
+													<Zap className="h-3 w-3" />
+													Quick Tests ({quickTestAttempts.length})
+												</button>
+												<button
+													type="button"
+													onClick={() => setHistoryModeTab('All')}
+													className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer ${
+														historyModeTab === 'All'
+															? 'bg-slate-800 text-white'
+															: 'text-slate-400 hover:text-white'
+													}`}
+												>
+													All ({studentHistory.attempts.length})
+												</button>
+											</div>
+
+											{/* Summary metrics for active mode */}
+											<div className="grid grid-cols-3 gap-3">
+												<div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
+													<span className="text-[11px] uppercase tracking-wider text-slate-400 block">
+														{historyModeTab === 'QuickTest' ? 'Quick Tests' : historyModeTab === 'FullMock' ? 'Main Exams' : 'Total Tests'}
+													</span>
+													<span className="text-xl font-bold text-white">{displayTestsTaken}</span>
 												</div>
-											))}
+												<div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
+													<span className="text-[11px] uppercase tracking-wider text-slate-400 block">Avg Score</span>
+													<span className="text-xl font-bold text-cyan-400">{displayAvg}%</span>
+												</div>
+												<div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
+													<span className="text-[11px] uppercase tracking-wider text-slate-400 block">Highest Score</span>
+													<span className="text-xl font-bold text-emerald-400">{displayHigh}%</span>
+												</div>
+											</div>
+
+											{/* List of attempts */}
+											<div className="space-y-2">
+												<h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+													{historyModeTab === 'QuickTest'
+														? 'Completed Quick Tests'
+														: historyModeTab === 'FullMock'
+															? 'Completed Main Mock Exams'
+															: 'All Completed Sessions'}
+												</h4>
+												{displayedAttempts.length === 0 ? (
+													<div className="p-6 text-center text-xs text-slate-400 border border-slate-800 rounded-lg bg-slate-950/30">
+														No {historyModeTab === 'QuickTest' ? 'Quick Tests' : 'Main Mock Exams'} completed by this student yet.
+													</div>
+												) : (
+													<div className="border border-slate-800 rounded-lg overflow-hidden divide-y divide-slate-800">
+														{displayedAttempts.map((att, idx) => {
+															const isQuick = (att.examMode || '').toLowerCase() === 'quicktest';
+															return (
+																<div key={att.sessionId} className="p-3 bg-slate-950/40 flex flex-wrap items-center justify-between gap-3 text-xs">
+																	<div className="min-w-0">
+																		<div className="flex items-center gap-1.5 font-semibold text-white">
+																			<span>
+																				#{idx + 1}.{' '}
+																				{isQuick
+																					? `Quick Test (${att.durationMinutes ?? 15} mins)`
+																					: `${att.targetYear} JAMB UTME Simulation`}
+																			</span>
+																			<span
+																				className={`text-[9px] uppercase font-bold px-1.5 py-0.5 rounded border ${
+																					isQuick
+																						? 'bg-cyan-950 text-cyan-300 border-cyan-800/60'
+																						: 'bg-orange-950 text-orange-300 border-orange-800/60'
+																				}`}
+																			>
+																				{isQuick ? 'Quick' : 'Mock'}
+																			</span>
+																		</div>
+																		{att.selectedSubjects && att.selectedSubjects.length > 0 && (
+																			<span className="text-cyan-300/80 text-[11px] block truncate max-w-sm mt-0.5">
+																				{att.selectedSubjects.join(', ')}
+																			</span>
+																		)}
+																		<span className="text-slate-400 text-[11px] block mt-0.5">
+																			Completed on {new Date(att.completedAt).toLocaleString()}
+																		</span>
+																	</div>
+																	<div className="flex items-center gap-3 shrink-0">
+																		<div className="text-right">
+																			<span className="font-mono font-bold text-white block">
+																				{att.totalScore} / {att.totalQuestions} ({att.percentage}%)
+																			</span>
+																			<span
+																				className={`inline-block text-[10px] font-bold px-1.5 py-0.2 rounded ${att.percentage >= 50
+																					? 'bg-emerald-950 text-emerald-300'
+																					: 'bg-red-950 text-red-300'
+																					}`}
+																			>
+																				{att.percentage >= 50 ? 'PASS' : 'FAIL'}
+																			</span>
+																		</div>
+																		<Link href={`/admin/results/${att.sessionId}`}>
+																			<Button
+																				variant="outline"
+																				size="sm"
+																				className="h-7 px-2.5 text-[11px] border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white cursor-pointer"
+																			>
+																				<Eye className="h-3 w-3 mr-1 text-cyan-400" />
+																				Q&amp;A
+																			</Button>
+																		</Link>
+																	</div>
+																</div>
+															);
+														})}
+													</div>
+												)}
+											</div>
 										</div>
-									</div>
-								</div>
+									);
+								})()
 							)}
 						</CardContent>
 
@@ -1141,29 +1264,42 @@ export function StudentManagementView({ apiKey }: StudentManagementViewProps) {
 												<p className="text-xs">Aggregating test results and attendance records...</p>
 											</div>
 										) : reportPreview ? (
-											<div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
-												<div className="bg-slate-950 p-2.5 rounded border border-slate-800">
-													<span className="text-[10px] uppercase text-slate-400 block">Tests</span>
-													<span className="text-lg font-bold text-white">{reportPreview.totalTestsTaken}</span>
+											<div className="space-y-2">
+												<div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+													<div className="bg-slate-950 p-2.5 rounded border border-slate-800">
+														<span className="text-[10px] uppercase text-slate-400 block">Main Exams</span>
+														<span className="text-lg font-bold text-white">{reportPreview.totalTestsTaken}</span>
+													</div>
+													<div className="bg-slate-950 p-2.5 rounded border border-slate-800">
+														<span className="text-[10px] uppercase text-slate-400 block">Avg Score</span>
+														<span className="text-lg font-bold text-cyan-400">{reportPreview.averagePercentage}%</span>
+													</div>
+													<div className="bg-slate-950 p-2.5 rounded border border-slate-800">
+														<span className="text-[10px] uppercase text-slate-400 block">Peak Score</span>
+														<span className="text-lg font-bold text-emerald-400">{reportPreview.highestPercentage}%</span>
+													</div>
+													<div className="bg-slate-950 p-2.5 rounded border border-slate-800">
+														<span className="text-[10px] uppercase text-slate-400 block">Pass Rate</span>
+														<span className="text-lg font-bold text-purple-400">{reportPreview.passRatePercentage}%</span>
+													</div>
+													<div className="bg-slate-950 p-2.5 rounded border border-slate-800 col-span-2 sm:col-span-1">
+														<span className="text-[10px] uppercase text-slate-400 block">Attendance</span>
+														<span className="text-xs font-bold text-amber-300 block mt-1">
+															{reportPreview.attendancePresentDays}d present / {reportPreview.attendanceLateDays}d late
+														</span>
+													</div>
 												</div>
-												<div className="bg-slate-950 p-2.5 rounded border border-slate-800">
-													<span className="text-[10px] uppercase text-slate-400 block">Avg Score</span>
-													<span className="text-lg font-bold text-cyan-400">{reportPreview.averagePercentage}%</span>
-												</div>
-												<div className="bg-slate-950 p-2.5 rounded border border-slate-800">
-													<span className="text-[10px] uppercase text-slate-400 block">Peak Score</span>
-													<span className="text-lg font-bold text-emerald-400">{reportPreview.highestPercentage}%</span>
-												</div>
-												<div className="bg-slate-950 p-2.5 rounded border border-slate-800">
-													<span className="text-[10px] uppercase text-slate-400 block">Pass Rate</span>
-													<span className="text-lg font-bold text-purple-400">{reportPreview.passRatePercentage}%</span>
-												</div>
-												<div className="bg-slate-950 p-2.5 rounded border border-slate-800 col-span-2 sm:col-span-1">
-													<span className="text-[10px] uppercase text-slate-400 block">Attendance</span>
-													<span className="text-xs font-bold text-amber-300 block mt-1">
-														{reportPreview.attendancePresentDays}d present / {reportPreview.attendanceLateDays}d late
-													</span>
-												</div>
+												{(reportPreview.quickTestsTaken ?? 0) > 0 && (
+													<div className="flex items-center justify-between rounded border border-cyan-800/50 bg-cyan-950/20 px-3 py-2 text-xs">
+														<span className="text-cyan-300 font-semibold flex items-center gap-1.5">
+															<Zap className="h-3.5 w-3.5" />
+															Quick Test Practice (Separate)
+														</span>
+														<span className="text-slate-200 font-mono">
+															{reportPreview.quickTestsTaken} drill(s) · Avg {reportPreview.quickTestAveragePercentage ?? 0}%
+														</span>
+													</div>
+												)}
 											</div>
 										) : (
 											<div className="p-3 text-center text-xs text-slate-500 bg-slate-950/30 rounded border border-slate-800">

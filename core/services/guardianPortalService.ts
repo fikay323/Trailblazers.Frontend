@@ -8,6 +8,9 @@ export interface GuardianAccessRequest {
 export interface GuardianWardExam {
 	sessionId: string;
 	targetYear: number;
+	examMode?: string;
+	durationMinutes?: number;
+	selectedSubjects?: string[];
 	totalScore: number;
 	totalQuestions: number;
 	percentage: number;
@@ -52,6 +55,11 @@ export interface GuardianWardOverview {
 	highestScorePercentage: number;
 	passRatePercentage: number;
 	recentExams: GuardianWardExam[];
+
+	totalQuickTestsTaken?: number;
+	quickTestAverageScorePercentage?: number;
+	quickTestHighestScorePercentage?: number;
+	quickTests?: GuardianWardExam[];
 
 	totalAttendanceRecorded: number;
 	presentDays: number;

@@ -43,7 +43,8 @@ import {
 	User,
 	Megaphone,
 	Bell,
-	Phone
+	Phone,
+	Zap
 } from 'lucide-react';
 import {
 	clockInToAttendance,
@@ -64,6 +65,7 @@ export default function StudentDashboardPage() {
 	const { user, token, isLoading: authLoading, logout, refreshUserProfile, updateUserProfilePicture } = useAuth();
 
 	const [history, setHistory] = useState<StudentHistoryResponseDto | null>(null);
+	const [historyFilter, setHistoryFilter] = useState<'All' | 'FullMock' | 'QuickTest'>('All');
 	const [attendanceStats, setAttendanceStats] = useState<StudentAttendanceStatsDto | null>(null);
 	const [announcements, setAnnouncements] = useState<AnnouncementDto[]>([]);
 	const [notifications, setNotifications] = useState<StudentNotificationDto[]>([]);
@@ -837,171 +839,275 @@ export default function StudentDashboardPage() {
 									</p>
 								</div>
 							) : (
-								<Link href="/exam" className="block w-full sm:w-auto">
-									<Button className="w-full sm:w-auto bg-orange-600 hover:bg-orange-700 text-white font-semibold px-6 py-5 sm:py-6 cursor-pointer shadow-lg shadow-orange-950/50 flex items-center justify-center">
-										<Play className="mr-2 h-4 w-4 fill-white" />
-										Start New Exam Session
-									</Button>
-								</Link>
+								<div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
+									<Link href="/exam?mode=quick" className="block w-full sm:w-auto">
+										<Button className="w-full sm:w-auto bg-cyan-600 hover:bg-cyan-700 text-white font-semibold px-5 py-5 sm:py-6 cursor-pointer shadow-lg shadow-cyan-950/50 flex items-center justify-center">
+											<Zap className="mr-2 h-4 w-4" />
+											Quick Test (15/30m)
+										</Button>
+									</Link>
+									<Link href="/exam" className="block w-full sm:w-auto">
+										<Button className="w-full sm:w-auto bg-orange-600 hover:bg-orange-700 text-white font-semibold px-5 py-5 sm:py-6 cursor-pointer shadow-lg shadow-orange-950/50 flex items-center justify-center">
+											<Play className="mr-2 h-4 w-4 fill-white" />
+											Start Full Mock Exam
+										</Button>
+									</Link>
+								</div>
 							)}
 						</div>
 					</div>
 				</div>
 
 				{/* Past Exam Attempts Table */}
-				<Card className="border-slate-800 bg-slate-900/50 backdrop-blur-sm">
-					<CardHeader className="border-b border-slate-800/80 p-4 sm:p-6 pb-3 sm:pb-4">
-						<div className="flex items-center justify-between">
-							<div>
-								<CardTitle className="text-base sm:text-lg font-bold text-white">
-									Past Exam Attempts & Performance
-								</CardTitle>
-								<CardDescription className="text-slate-400 text-xs mt-0.5 sm:mt-1">
-									Detailed record of all mock exams completed by your account.
-								</CardDescription>
-							</div>
-							<span className="text-xs text-slate-400 bg-slate-800/60 px-2 py-0.5 rounded-full border border-slate-700/50">
-								{history?.attempts.length ?? 0} Record(s)
-							</span>
-						</div>
-					</CardHeader>
+				{(() => {
+					const allAttempts = history?.attempts ?? [];
+					const filteredAttempts = allAttempts.filter((a) => {
+						const isQuick = (a.examMode || '').toLowerCase() === 'quicktest';
+						if (historyFilter === 'QuickTest') return isQuick;
+						if (historyFilter === 'FullMock') return !isQuick;
+						return true;
+					});
 
-					<CardContent className="p-0">
-						{(!history || history.attempts.length === 0) ? (
-							<div className="py-12 px-4 text-center text-slate-400">
-								<GraduationCap className="h-12 w-12 mx-auto mb-3 text-slate-600" />
-								<p className="text-base font-medium text-slate-300">No mock exam attempts yet.</p>
-								<p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-									Once you complete a CBT practice exam, your scores, percentage rankings, and detailed breakdown will appear here.
-								</p>
-								{!isDeactivated && (
-									<Link href="/exam" className="mt-4 inline-block">
-										<Button size="sm" className="bg-orange-600 hover:bg-orange-700 cursor-pointer">
-											Take Your First Exam
-										</Button>
-									</Link>
-								)}
-							</div>
-						) : (
-							<>
-								{/* Mobile Stacked Card View (sm:hidden) */}
-								<div className="sm:hidden divide-y divide-slate-800/60">
-									{history.attempts.map((attempt) => {
-										const isPassing = attempt.percentage >= 50;
-										return (
-											<div key={attempt.sessionId} className="p-3.5 space-y-2.5">
-												<div className="flex items-center justify-between gap-2">
-													<div className="flex items-center gap-1.5 font-bold text-white text-xs">
-														<Calendar className="h-3.5 w-3.5 text-orange-400 shrink-0" />
-														<span>{attempt.targetYear} JAMB UTME</span>
-													</div>
-													<span
-														className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold ${isPassing
-															? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
-															: 'bg-red-950 text-red-400 border border-red-800'
-															}`}
-													>
-														{attempt.percentage}%
-													</span>
-												</div>
+					return (
+						<Card className="border-slate-800 bg-slate-900/50 backdrop-blur-sm">
+							<CardHeader className="border-b border-slate-800/80 p-4 sm:p-6 pb-3 sm:pb-4">
+								<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+									<div>
+										<CardTitle className="text-base sm:text-lg font-bold text-white">
+											Past Exam Attempts &amp; Q&amp;A Review
+										</CardTitle>
+										<CardDescription className="text-slate-400 text-xs mt-0.5 sm:mt-1">
+											Review your Full Mock Exams and Quick Tests separately, with full answers and corrections.
+										</CardDescription>
+									</div>
 
-												<div className="flex items-center justify-between text-xs text-slate-400 bg-slate-950/40 rounded-lg p-2.5 border border-slate-800/50">
-													<div className="space-y-0.5">
-														<div className="text-[10px] uppercase tracking-wider text-slate-500">Score</div>
-														<div className="font-mono font-bold text-slate-200 text-sm">
-															{attempt.totalScore} <span className="text-xs text-slate-500 font-normal">/ {attempt.totalQuestions}</span>
-														</div>
-													</div>
-													<div className="text-right space-y-0.5">
-														<div className="text-[10px] uppercase tracking-wider text-slate-500">Completed</div>
-														<div className="flex items-center justify-end gap-1 text-[11px] text-slate-300">
-															<Clock className="h-3 w-3 text-slate-500" />
-															{new Date(attempt.completedAt).toLocaleDateString(undefined, {
-																month: 'short',
-																day: 'numeric',
-																year: 'numeric'
-															})}
-														</div>
-													</div>
-												</div>
+									<div className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/80 p-1 self-start sm:self-auto">
+										<button
+											type="button"
+											onClick={() => setHistoryFilter('All')}
+											className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${historyFilter === 'All'
+												? 'bg-slate-800 text-white'
+												: 'text-slate-400 hover:text-white'
+												}`}
+										>
+											All ({allAttempts.length})
+										</button>
+										<button
+											type="button"
+											onClick={() => setHistoryFilter('FullMock')}
+											className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${historyFilter === 'FullMock'
+												? 'bg-orange-600/20 text-orange-300 border border-orange-500/30'
+												: 'text-slate-400 hover:text-white'
+												}`}
+										>
+											Main Exams ({history?.fullMockTestsTaken ?? allAttempts.filter((a) => (a.examMode || '').toLowerCase() !== 'quicktest').length})
+										</button>
+										<button
+											type="button"
+											onClick={() => setHistoryFilter('QuickTest')}
+											className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${historyFilter === 'QuickTest'
+												? 'bg-cyan-600/20 text-cyan-300 border border-cyan-500/30'
+												: 'text-slate-400 hover:text-white'
+												}`}
+										>
+											Quick Tests ({history?.quickTestsTaken ?? allAttempts.filter((a) => (a.examMode || '').toLowerCase() === 'quicktest').length})
+										</button>
+									</div>
+								</div>
+							</CardHeader>
 
-												<Link href={`/exam/result/${attempt.sessionId}`} className="block w-full">
-													<Button
-														variant="outline"
-														size="sm"
-														className="w-full border-slate-800 bg-slate-900/90 text-slate-200 hover:bg-slate-800 hover:text-white text-xs cursor-pointer h-8 flex items-center justify-center gap-1.5"
-													>
-														<span>View Full Report</span>
-														<ChevronRight className="h-3.5 w-3.5" />
+							<CardContent className="p-0">
+								{filteredAttempts.length === 0 ? (
+									<div className="py-12 px-4 text-center text-slate-400">
+										<GraduationCap className="h-12 w-12 mx-auto mb-3 text-slate-600" />
+										<p className="text-base font-medium text-slate-300">
+											{historyFilter === 'QuickTest'
+												? 'No quick tests completed yet.'
+												: historyFilter === 'FullMock'
+													? 'No main mock exams completed yet.'
+													: 'No exam attempts yet.'}
+										</p>
+										<p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+											Once you complete a test, your score, breakdown, and full Q&amp;A review with correct answers will appear here.
+										</p>
+										{!isDeactivated && (
+											<div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+												<Link href="/exam?mode=quick">
+													<Button size="sm" className="bg-cyan-600 hover:bg-cyan-700 cursor-pointer">
+														<Zap className="h-3.5 w-3.5 mr-1.5" />
+														Take a Quick Test
+													</Button>
+												</Link>
+												<Link href="/exam">
+													<Button size="sm" className="bg-orange-600 hover:bg-orange-700 cursor-pointer">
+														Take a Full Mock Exam
 													</Button>
 												</Link>
 											</div>
-										);
-									})}
-								</div>
-
-								{/* Desktop Table View (hidden sm:block) */}
-								<div className="hidden sm:block overflow-x-auto">
-									<table className="w-full text-left text-sm">
-										<thead className="bg-slate-950/60 text-xs font-semibold uppercase text-slate-400 border-b border-slate-800">
-											<tr>
-												<th className="py-3.5 px-4 sm:px-6">Exam Year</th>
-												<th className="py-3.5 px-4">Score</th>
-												<th className="py-3.5 px-4">Percentage</th>
-												<th className="py-3.5 px-4">Completion Date</th>
-												<th className="py-3.5 px-4 sm:px-6 text-right">Actions</th>
-											</tr>
-										</thead>
-										<tbody className="divide-y divide-slate-800/60">
-											{history.attempts.map((attempt) => {
+										)}
+									</div>
+								) : (
+									<>
+										{/* Mobile Stacked Card View (sm:hidden) */}
+										<div className="sm:hidden divide-y divide-slate-800/60">
+											{filteredAttempts.map((attempt) => {
 												const isPassing = attempt.percentage >= 50;
+												const isQuick = (attempt.examMode || '').toLowerCase() === 'quicktest';
 												return (
-													<tr key={attempt.sessionId} className="hover:bg-slate-800/30 transition-colors">
-														<td className="py-4 px-4 sm:px-6 font-semibold text-white flex items-center gap-2">
-															<Calendar className="h-4 w-4 text-orange-400" />
-															{attempt.targetYear} JAMB UTME
-														</td>
-														<td className="py-4 px-4 font-mono font-bold text-slate-200">
-															{attempt.totalScore} / {attempt.totalQuestions}
-														</td>
-														<td className="py-4 px-4">
+													<div key={attempt.sessionId} className="p-3.5 space-y-2.5">
+														<div className="flex items-center justify-between gap-2">
+															<div className="min-w-0">
+																<div className="flex items-center gap-1.5 font-bold text-white text-xs">
+																	{isQuick ? (
+																		<Zap className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+																	) : (
+																		<Calendar className="h-3.5 w-3.5 text-orange-400 shrink-0" />
+																	)}
+																	<span className="truncate">
+																		{isQuick
+																			? `Quick Test (${attempt.durationMinutes ?? 15} mins)`
+																			: `${attempt.targetYear} JAMB UTME`}
+																	</span>
+																</div>
+																{isQuick && attempt.selectedSubjects && attempt.selectedSubjects.length > 0 && (
+																	<p className="text-[11px] text-cyan-300/80 truncate mt-0.5">
+																		{attempt.selectedSubjects.join(', ')}
+																	</p>
+																)}
+															</div>
 															<span
-																className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold ${isPassing
+																className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold shrink-0 ${isPassing
 																	? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
 																	: 'bg-red-950 text-red-400 border border-red-800'
 																	}`}
 															>
 																{attempt.percentage}%
 															</span>
-														</td>
-														<td className="py-4 px-4 text-xs text-slate-400">
-															<div className="flex items-center gap-1.5">
-																<Clock className="h-3.5 w-3.5 text-slate-500" />
-																{new Date(attempt.completedAt).toLocaleString()}
+														</div>
+
+														<div className="flex items-center justify-between text-xs text-slate-400 bg-slate-950/40 rounded-lg p-2.5 border border-slate-800/50">
+															<div className="space-y-0.5">
+																<div className="text-[10px] uppercase tracking-wider text-slate-500">Score</div>
+																<div className="font-mono font-bold text-slate-200 text-sm">
+																	{attempt.totalScore} <span className="text-xs text-slate-500 font-normal">/ {attempt.totalQuestions}</span>
+																</div>
 															</div>
-														</td>
-														<td className="py-4 px-4 sm:px-6 text-right">
-															<Link href={`/exam/result/${attempt.sessionId}`}>
-																<Button
-																	variant="outline"
-																	size="sm"
-																	className="border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white text-xs cursor-pointer"
-																>
-																	View Report
-																	<ChevronRight className="ml-1 h-3.5 w-3.5" />
-																</Button>
-															</Link>
-														</td>
-													</tr>
+															<div className="text-right space-y-0.5">
+																<div className="text-[10px] uppercase tracking-wider text-slate-500">Completed</div>
+																<div className="flex items-center justify-end gap-1 text-[11px] text-slate-300">
+																	<Clock className="h-3 w-3 text-slate-500" />
+																	{new Date(attempt.completedAt).toLocaleDateString(undefined, {
+																		month: 'short',
+																		day: 'numeric',
+																		year: 'numeric'
+																	})}
+																</div>
+															</div>
+														</div>
+
+														<Link href={`/exam/result/${attempt.sessionId}`} className="block w-full">
+															<Button
+																variant="outline"
+																size="sm"
+																className="w-full border-slate-800 bg-slate-900/90 text-slate-200 hover:bg-slate-800 hover:text-white text-xs cursor-pointer h-8 flex items-center justify-center gap-1.5"
+															>
+																<span>Review Q&amp;A &amp; Answers</span>
+																<ChevronRight className="h-3.5 w-3.5" />
+															</Button>
+														</Link>
+													</div>
 												);
 											})}
-										</tbody>
-									</table>
-								</div>
-							</>
-						)}
-					</CardContent>
-				</Card>
+										</div>
+
+										{/* Desktop Table View (hidden sm:block) */}
+										<div className="hidden sm:block overflow-x-auto">
+											<table className="w-full text-left text-sm">
+												<thead className="bg-slate-950/60 text-xs font-semibold uppercase text-slate-400 border-b border-slate-800">
+													<tr>
+														<th className="py-3.5 px-4 sm:px-6">Test &amp; Type</th>
+														<th className="py-3.5 px-4">Score</th>
+														<th className="py-3.5 px-4">Percentage</th>
+														<th className="py-3.5 px-4">Completion Date</th>
+														<th className="py-3.5 px-4 sm:px-6 text-right">Actions</th>
+													</tr>
+												</thead>
+												<tbody className="divide-y divide-slate-800/60">
+													{filteredAttempts.map((attempt) => {
+														const isPassing = attempt.percentage >= 50;
+														const isQuick = (attempt.examMode || '').toLowerCase() === 'quicktest';
+														return (
+															<tr key={attempt.sessionId} className="hover:bg-slate-800/30 transition-colors">
+																<td className="py-4 px-4 sm:px-6">
+																	<div className="flex items-center gap-2 font-semibold text-white">
+																		{isQuick ? (
+																			<Zap className="h-4 w-4 text-cyan-400 shrink-0" />
+																		) : (
+																			<Calendar className="h-4 w-4 text-orange-400 shrink-0" />
+																		)}
+																		<span>
+																			{isQuick
+																				? `Quick Test (${attempt.durationMinutes ?? 15} mins)`
+																				: `${attempt.targetYear} JAMB UTME`}
+																		</span>
+																		<span
+																			className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${isQuick
+																				? 'bg-cyan-950/70 text-cyan-300 border-cyan-800/60'
+																				: 'bg-orange-950/60 text-orange-300 border-orange-800/60'
+																				}`}
+																		>
+																			{isQuick ? 'Quick Test' : 'Main Exam'}
+																		</span>
+																	</div>
+																	{isQuick && attempt.selectedSubjects && attempt.selectedSubjects.length > 0 && (
+																		<div className="text-[11px] text-slate-400 mt-0.5 pl-6">
+																			{attempt.selectedSubjects.join(', ')}
+																		</div>
+																	)}
+																</td>
+																<td className="py-4 px-4 font-mono font-bold text-slate-200">
+																	{attempt.totalScore} / {attempt.totalQuestions}
+																</td>
+																<td className="py-4 px-4">
+																	<span
+																		className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold ${isPassing
+																			? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+																			: 'bg-red-950 text-red-400 border border-red-800'
+																			}`}
+																	>
+																		{attempt.percentage}%
+																	</span>
+																</td>
+																<td className="py-4 px-4 text-xs text-slate-400">
+																	<div className="flex items-center gap-1.5">
+																		<Clock className="h-3.5 w-3.5 text-slate-500" />
+																		{new Date(attempt.completedAt).toLocaleString()}
+																	</div>
+																</td>
+																<td className="py-4 px-4 sm:px-6 text-right">
+																	<Link href={`/exam/result/${attempt.sessionId}`}>
+																		<Button
+																			variant="outline"
+																			size="sm"
+																			className="border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white text-xs cursor-pointer"
+																		>
+																			Review Q&amp;A
+																			<ChevronRight className="ml-1 h-3.5 w-3.5" />
+																		</Button>
+																	</Link>
+																</td>
+															</tr>
+														);
+													})}
+												</tbody>
+											</table>
+										</div>
+									</>
+								)}
+							</CardContent>
+						</Card>
+					);
+				})()}
 
 				{/* Hidden file input for avatar upload */}
 				<input

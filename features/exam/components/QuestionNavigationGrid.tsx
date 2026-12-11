@@ -10,13 +10,15 @@ interface QuestionNavigationGridProps {
 	currentQuestionIndex: number;
 	answers: Record<string, string>;
 	onJumpToQuestion: (index: number) => void;
+	showSubjectTabs?: boolean;
 }
 
 export function QuestionNavigationGrid({
 	questions,
 	currentQuestionIndex,
 	answers,
-	onJumpToQuestion
+	onJumpToQuestion,
+	showSubjectTabs = true
 }: QuestionNavigationGridProps) {
 	// Group questions by subject, keeping track of their absolute indices
 	const groupedBySubject = React.useMemo(() => {
@@ -40,7 +42,22 @@ export function QuestionNavigationGrid({
 		}
 	}, [subjects, activeSubjectTab]);
 
-	const activeGroup = groupedBySubject[activeSubjectTab] || [];
+	// In Quick Test mode (showSubjectTabs = false), display all questions sequentially in one flat grid
+	const displayedItems = React.useMemo(() => {
+		if (!showSubjectTabs) {
+			return questions.map((question, absoluteIndex) => ({
+				question,
+				absoluteIndex,
+				displayNumber: absoluteIndex + 1
+			}));
+		}
+
+		const activeGroup = groupedBySubject[activeSubjectTab] || [];
+		return activeGroup.map((item, idx) => ({
+			...item,
+			displayNumber: idx + 1
+		}));
+	}, [showSubjectTabs, questions, groupedBySubject, activeSubjectTab]);
 
 	// Calculate counts
 	const totalAnswered = React.useMemo(() => {
@@ -59,29 +76,31 @@ export function QuestionNavigationGrid({
 					</span>
 				</div>
 
-				{/* Subject Tabs */}
-				<div className="flex flex-wrap gap-1.5 pt-3">
-					{subjects.map((subj) => {
-						const isSelected = activeSubjectTab === subj;
-						const answeredInSubject = groupedBySubject[subj].filter((item) => !!answers[item.question.id]).length;
-						const totalInSubject = groupedBySubject[subj].length;
+				{/* Subject Tabs (Full Mock Exam mode only) */}
+				{showSubjectTabs && (
+					<div className="flex flex-wrap gap-1.5 pt-3" data-testid="subject-tabs-bar">
+						{subjects.map((subj) => {
+							const isSelected = activeSubjectTab === subj;
+							const answeredInSubject = groupedBySubject[subj].filter((item) => !!answers[item.question.id]).length;
+							const totalInSubject = groupedBySubject[subj].length;
 
-						return (
-							<button
-								key={subj}
-								type="button"
-								onClick={() => setActiveSubjectTab(subj)}
-								className={`px-3 py-1.5 text-xs font-semibold rounded-md border transition-all cursor-pointer ${
-									isSelected
-										? 'bg-primary border-primary text-primary-foreground shadow-sm'
-										: 'bg-gray-150 border-gray-250 text-gray-600 hover:text-gray-900 hover:bg-gray-200'
-								}`}
-							>
-								{subj} ({answeredInSubject}/{totalInSubject})
-							</button>
-						);
-					})}
-				</div>
+							return (
+								<button
+									key={subj}
+									type="button"
+									onClick={() => setActiveSubjectTab(subj)}
+									className={`px-3 py-1.5 text-xs font-semibold rounded-md border transition-all cursor-pointer ${
+										isSelected
+											? 'bg-primary border-primary text-primary-foreground shadow-sm'
+											: 'bg-gray-150 border-gray-250 text-gray-600 hover:text-gray-900 hover:bg-gray-200'
+									}`}
+								>
+									{subj} ({answeredInSubject}/{totalInSubject})
+								</button>
+							);
+						})}
+					</div>
+				)}
 			</CardHeader>
 
 			<CardContent className="p-4 flex-1 overflow-y-auto max-h-[380px] sm:max-h-none">
@@ -102,8 +121,8 @@ export function QuestionNavigationGrid({
 				</div>
 
 				{/* Buttons Matrix Grid */}
-				<div className="grid grid-cols-5 gap-2 max-h-70 overflow-y-auto pr-1">
-					{activeGroup.map(({ question, absoluteIndex }) => {
+				<div className="grid grid-cols-5 gap-2 max-h-70 overflow-y-auto pr-1 custom-scrollbar" data-testid="question-squares-grid">
+					{displayedItems.map(({ question, absoluteIndex, displayNumber }) => {
 						const isActive = currentQuestionIndex === absoluteIndex;
 						const isAnswered = !!answers[question.id];
 
@@ -119,9 +138,10 @@ export function QuestionNavigationGrid({
 								key={question.id}
 								type="button"
 								onClick={() => onJumpToQuestion(absoluteIndex)}
-								className={`h-10 text-xs rounded-lg border transition-all duration-150 flex items-center justify-center cursor-pointer ${btnClass}`}
+								aria-label={`Jump to question ${displayNumber}`}
+								className={`h-10 w-full rounded-lg border text-xs flex items-center justify-center transition-all cursor-pointer ${btnClass}`}
 							>
-								{absoluteIndex + 1}
+								{displayNumber}
 							</button>
 						);
 					})}

@@ -7,9 +7,9 @@ import { useExamEngine } from '@/features/exam/hooks/useExamEngine';
 import { ExamTimer } from '@/features/exam/components/ExamTimer';
 import { QuestionViewer } from '@/features/exam/components/QuestionViewer';
 import { QuestionNavigationGrid } from '@/features/exam/components/QuestionNavigationGrid';
-import { QuestionDto } from '@/core/services/examService';
+import { ExamMode, QuestionDto } from '@/core/services/examService';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Send, Loader2, AlertCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Send, Loader2, AlertCircle, Zap } from 'lucide-react';
 
 function ActiveExamWorkspace() {
 	const searchParams = useSearchParams();
@@ -20,6 +20,8 @@ function ActiveExamWorkspace() {
 		sessionId: string;
 		endTime: string;
 		questions: QuestionDto[];
+		examMode: ExamMode;
+		durationMinutes: number;
 	} | null>(null);
 
 	// Extract active sessionId from the URL parameters
@@ -30,6 +32,8 @@ function ActiveExamWorkspace() {
 		const cachedSessionId = localStorage.getItem('exam_session_id');
 		const cachedEndTime = localStorage.getItem('exam_end_time');
 		const cachedQuestionsStr = localStorage.getItem('exam_questions');
+		const cachedMode = (localStorage.getItem('exam_mode') as ExamMode | null) || 'FullMock';
+		const cachedDuration = parseInt(localStorage.getItem('exam_duration_minutes') || '120', 10);
 
 		const activeSessionId = urlSessionId || cachedSessionId;
 
@@ -43,7 +47,9 @@ function ActiveExamWorkspace() {
 			setSessionData({
 				sessionId: activeSessionId,
 				endTime: cachedEndTime,
-				questions: parsedQuestions
+				questions: parsedQuestions,
+				examMode: cachedMode === 'QuickTest' ? 'QuickTest' : 'FullMock',
+				durationMinutes: Number.isNaN(cachedDuration) ? 120 : cachedDuration
 			});
 		} catch (e) {
 			console.error('Error parsing cached questions:', e);
@@ -127,8 +133,18 @@ function ActiveExamWorkspace() {
 							T
 						</span>
 						<div>
-							<h1 className="text-sm font-black tracking-wider text-gray-900 uppercase">Trailblazer</h1>
-							<p className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">CBT Exam Arena</p>
+							<div className="flex items-center gap-2">
+								<h1 className="text-sm font-black tracking-wider text-gray-900 uppercase">Trailblazer</h1>
+								{sessionData.examMode === 'QuickTest' && (
+									<span className="inline-flex items-center gap-1 rounded-full bg-cyan-50 border border-cyan-200 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-cyan-700">
+										<Zap className="h-3 w-3" />
+										Quick Test ({sessionData.durationMinutes}m)
+									</span>
+								)}
+							</div>
+							<p className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">
+								{sessionData.examMode === 'QuickTest' ? 'Timed Quick Practice' : 'CBT Exam Arena'}
+							</p>
 						</div>
 					</div>
 
@@ -190,6 +206,7 @@ function ActiveExamWorkspace() {
 						currentQuestionIndex={engine.currentQuestionIndex}
 						answers={engine.answers}
 						onJumpToQuestion={engine.jumpToQuestion}
+						showSubjectTabs={sessionData.examMode !== 'QuickTest'}
 					/>
 
 					{/* Submit Exam Button */}
@@ -207,7 +224,7 @@ function ActiveExamWorkspace() {
 							) : (
 								<>
 									<Send className="h-4 w-4" />
-									Submit Exam
+									{sessionData.examMode === 'QuickTest' ? 'Submit Quick Test' : 'Submit Exam'}
 								</>
 							)}
 						</Button>

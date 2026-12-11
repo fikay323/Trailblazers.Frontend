@@ -1,3 +1,5 @@
+export type ExamMode = 'FullMock' | 'QuickTest';
+
 export interface QuestionDto {
 	id: string;
 	subject: string;
@@ -11,6 +13,8 @@ export interface ExamStartResponseDto {
 	sessionId: string;
 	endTime: string;
 	questions: QuestionDto[];
+	examMode?: ExamMode;
+	durationMinutes?: number;
 }
 
 export interface ExamSubmitResponseDto {
@@ -19,12 +23,54 @@ export interface ExamSubmitResponseDto {
 	completedAt: string;
 }
 
+export interface SubjectPerformanceDto {
+	subject: string;
+	score: number;
+	totalQuestions: number;
+}
+
+export interface ReviewQuestionDto {
+	id: string;
+	subject: string;
+	questionText: string;
+	options: Record<string, string>;
+	selectedOption: string | null;
+	correctOption: string;
+	comprehensionPassage?: string | null;
+	imageUrl?: string | null;
+	examYear?: number | null;
+}
+
+export interface ExamResultResponseDto {
+	sessionId: string;
+	studentEmail: string;
+	targetYear: number;
+	overallScore: number;
+	totalQuestions: number;
+	completedAt: string;
+	elapsedTimeSeconds: number;
+	subjectPerformance: SubjectPerformanceDto[];
+	reviewQuestions: ReviewQuestionDto[];
+	examMode?: ExamMode | string;
+	durationMinutes?: number;
+	selectedSubjects?: string[];
+	studentName?: string | null;
+	studentPhoneNumber?: string | null;
+	isPhoneAccount?: boolean;
+}
+
 export interface StartExamPayload {
 	name: string;
 	email: string;
 	phone: string;
 	year: number;
 	subjects: string[];
+}
+
+export interface StartQuickTestPayload {
+	email: string;
+	subjects: string[];
+	durationMinutes: 15 | 30;
 }
 
 const getApiUrl = () => process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5011';
@@ -38,7 +84,29 @@ export async function startExam(payload: StartExamPayload): Promise<ExamStartRes
 		body: JSON.stringify({
 			studentEmail: payload.email,
 			year: payload.year,
-			subjects: payload.subjects
+			subjects: payload.subjects,
+			examMode: 'FullMock'
+		})
+	});
+
+	if (!response.ok) {
+		const errData = await response.json().catch(() => ({}));
+		throw new Error(errData.error || `Server error: ${response.statusText}`);
+	}
+
+	return response.json();
+}
+
+export async function startQuickTest(payload: StartQuickTestPayload): Promise<ExamStartResponseDto> {
+	const response = await fetch(`${getApiUrl()}/api/exams/quick-test/start`, {
+		method: 'POST',
+		headers: {
+			'Content-Type': 'application/json'
+		},
+		body: JSON.stringify({
+			studentEmail: payload.email,
+			subjects: payload.subjects,
+			durationMinutes: payload.durationMinutes
 		})
 	});
 
@@ -78,7 +146,7 @@ export async function getExamMetadata(): Promise<{ subjects: string[]; years: nu
 	return response.json();
 }
 
-export async function getExamResults(sessionId: string): Promise<any> {
+export async function getExamResults(sessionId: string): Promise<ExamResultResponseDto> {
 	const response = await fetch(`${getApiUrl()}/api/exams/sessions/${sessionId}/result`, {
 		method: 'GET',
 		headers: {
@@ -87,7 +155,8 @@ export async function getExamResults(sessionId: string): Promise<any> {
 	});
 
 	if (!response.ok) {
-		throw new Error(`Failed to load results: ${response.statusText}`);
+		const errData = await response.json().catch(() => ({}));
+		throw new Error(errData.error || `Failed to load results: ${response.statusText}`);
 	}
 
 	return response.json();

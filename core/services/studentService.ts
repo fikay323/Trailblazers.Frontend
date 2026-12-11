@@ -3,6 +3,9 @@ const getApiUrl = () => process.env.NEXT_PUBLIC_API_URL || 'http://localhost:501
 export interface StudentExamAttemptDto {
 	sessionId: string;
 	targetYear: number;
+	examMode?: string;
+	durationMinutes?: number;
+	selectedSubjects?: string[];
 	totalScore: number;
 	totalQuestions: number;
 	percentage: number;
@@ -15,6 +18,10 @@ export interface StudentHistoryResponseDto {
 	totalTestsTaken: number;
 	averagePercentage: number;
 	highestPercentage: number;
+	fullMockTestsTaken?: number;
+	fullMockAveragePercentage?: number;
+	quickTestsTaken?: number;
+	quickTestAveragePercentage?: number;
 	attempts: StudentExamAttemptDto[];
 }
 
